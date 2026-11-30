@@ -19,7 +19,7 @@ If the environment won't come up after one attempt, that's HITL; if it still can
 
 ## Teardown
 
-The machine is the user's, so once your report is final, tear down everything you started: background servers and watchers, containers and compose services (their `down` command, without `-v`, so their data survives), browser tabs. Check with `ps`, `lsof -i :<port>` or `docker ps` that nothing you started is still running. Leave alone what the brief says was already running. Keep it all up only when the brief says `keep-env: yes`. While a failing flow waits on a fix, keep the environment up for the re-check.
+The machine is the user's, so once your report is final, stop the background servers and watchers you started and close your browser tabs, then check with `ps` or `lsof -i :<port>` that none still runs. Containers and compose services are a shared stack, so bringing them down is the orchestrator's call: leave them up and list them in your report. Leave alone what the brief says was already running. Keep it all up only when the brief says `keep-env: yes`. While a failing flow waits on a fix, keep the environment up for the re-check.
 
 ## Report
 
