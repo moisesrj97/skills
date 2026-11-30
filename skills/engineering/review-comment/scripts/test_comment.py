@@ -76,6 +76,30 @@ class Comment(unittest.TestCase):
         comment.fetch(INLINE)
         self.assertEqual(calls[-1][1], "repos/acme/shop/contents/examples/C%23/a%20b.cs?ref=abc")
 
+    def test_list_prints_general_comments_and_review_threads_oldest_first_without_replies(self):
+        pages = {
+            "repos/acme/shop/issues/12/comments":
+                '{"url":"u/issue","author":"ana","body":"Looks good\\nmore","created":"2026-01-02T00:00:00Z","reply":null}\n',
+            "repos/acme/shop/pulls/12/comments":
+                '{"url":"u/r1","author":"bo","body":"> [!NOTE]\\n> byline\\n\\nRename this","created":"2026-01-01T00:00:00Z","reply":null}\n'
+                '{"url":"u/r2","author":"ana","body":"Done","created":"2026-01-03T00:00:00Z","reply":1}\n'
+                '{"url":"u/r3","author":"bo","body":"","created":"2026-01-04T00:00:00Z","reply":null}\n',
+        }
+        calls = []
+
+        def fake(*args, raw=False):
+            calls.append(args)
+            return pages[args[2]]
+
+        comment.gh = fake
+        self.assertEqual(comment.list_comments("https://github.com/acme/shop/pull/12/files"),
+                         ["u/r1\tbo\tRename this", "u/issue\tana\tLooks good", "u/r3\tbo\t"])
+        self.assertTrue(all("--paginate" in c for c in calls))
+
+    def test_list_refuses_a_url_that_is_not_a_pr(self):
+        with self.assertRaises(ValueError):
+            comment.list_comments("https://github.com/acme/shop/issues/12")
+
     def test_numbered_context_marks_the_line(self):
         text = "\n".join(f"l{n}" for n in range(1, 51))
         out = comment.numbered(text, 25, radius=2).splitlines()

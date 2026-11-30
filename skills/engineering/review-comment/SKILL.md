@@ -1,12 +1,14 @@
 ---
 name: review-comment
-description: "Takes a GitHub PR review comment URL and either fixes it, pushes and replies with the commit, or briefs you on why no change is needed."
+description: "Takes a GitHub PR review comment URL, or a PR URL for all its comments, and for each either fixes it, pushes and replies with the commit, or briefs you on why no change is needed."
 disable-model-invocation: true
 ---
 
 # Review comment
 
 ## 1. Fetch
+
+A PR URL without a comment anchor: `python3 <skill-dir>/scripts/comment.py list <url>` prints each general comment and review thread with its URL, author and first line. Take each URL through these steps in turn.
 
 `python3 <skill-dir>/scripts/comment.py fetch <url>` takes an inline review comment (`…#discussion_r<id>`) or a general PR comment (`…#issuecomment-<id>`) and prints the reviewer's body, the PR's base and head, and for an inline comment the code around the flagged line at the PR's head, read from GitHub since the checkout may hold another branch. For a general comment, read what the PR changed with `gh pr diff <pr> --repo <owner>/<repo>`.
 
