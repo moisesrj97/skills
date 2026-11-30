@@ -101,7 +101,7 @@ Otherwise open one PR per layer, bottom first. For each, call the Skill tool wit
 
 Then write the step 9 report as `STATUS: interim — CI pending`, to the caller's report path or else `<scratchpad>/<ticket>-report.md`, and, unless a caller passed a path, tell the user with `PushNotification` that the PR (or the pushed branch) is ready to look at. Most runs need no CI fix, so the user can start reviewing while CI runs. Notify again only when the run stops on a HITL; a green CI ends quietly in the final report.
 
-Done when every layer has its PR. Keep each one current through steps 6 and 8: a fix that changes what an evidence file shows means capturing it again and re-attaching it, and a step 8 fix that changes exposed code means rerunning `merge-risk` and updating the section (`gh pr edit <number> --body-file <file>`).
+Done when every layer has its PR. Keep each one current through steps 6 and 8: a fix that changes what an evidence file shows means capturing it again and re-attaching it, and a step 8 fix that changes exposed code means rerunning `merge-risk` and updating the section (`gh pr edit <number> --body-file <file>`). A `but pull` mid-run, yours or another session's, rebases your layers onto the new target, so before every later push compare each layer with its origin (`git rev-parse <layer> origin/<layer>`) and push every one that differs, bottom first, not only the layer the fix landed on.
 
 ### 8. CI loop
 
