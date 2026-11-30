@@ -39,9 +39,9 @@ A continued reviewer already holds its instructions, the scope, the spec, the st
 
 ## 2. Launch
 
-Round 1, or a round with no handle, starts a fresh reviewer and records its **reviewer handle**. A round with a handle continues that reviewer. Continuing the same reviewer is deliberate: it remembers what it already reported and checks the fixes against its own findings, so do it even where a harness suggests a new agent for every re-check.
+Round 1, or a round with no handle, starts a fresh reviewer and records its **reviewer handle**. A round with a handle continues that reviewer. Continuing the same reviewer is deliberate: it remembers what it already reported and checks the fixes against its own findings.
 
-- **T3 Code** (`delegate_task` is available). Fresh: `delegate_task` with `role: "review"`, `isolation: "shared"` and the target from `orchestrator_capabilities`, which is provider `claudeAgent` with option `effort`, or `codex` with option `reasoningEffort`. The handle is the child's thread id. Continue: `t3_thread_send` to that thread with the prompt. The child writes the round file.
+- **T3 Code** (`delegate_task` is available). Every round is a fresh reviewer, since T3 runs each re-check as a new child: `delegate_task` with `role: "review"`, `isolation: "shared"`, the full prompt (plus the previous round file after round 1) and the target from `orchestrator_capabilities`, which is provider `claudeAgent` with option `effort`, or `codex` with option `reasoningEffort`. Return no handle. The child writes the round file.
 - **Otherwise**: run the reviewer's CLI through the script, in the background, from the repo root:
 
   ```bash
