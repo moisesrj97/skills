@@ -20,6 +20,14 @@ Push only with every gate green or **foreign** (see "Sharing the workspace").
 
 The ticket's branch, plus a pre-PR `<name>-tidy-first` below it and a post-PR `<name>-tidy-after` above it when the plan has them, are the ticket's **layers**, bottom to top. `<top>` in the ranges is the top layer's branch name, never `HEAD`, which under GitButler is the workspace commit merging every applied branch. With plain git, after any later commit on a lower layer (a review fix, a CI fix), rebase each layer above onto it, bottom up (`git rebase <lower> <upper>`), then switch back to the top layer; once they are pushed, push them with `--force-with-lease`.
 
+## Waiting on background work
+
+A test suite, a review round or `ci.py wait` runs in the background. An agent's background jobs die when its turn ends, so it ends a turn only once every job it launched has finished. To wait:
+
+1. Launch the job: the Bash tool with `run_in_background: true`, or `delegate_task` for a T3 Code child.
+2. Take its **task id** from the launch's result: `Command running in background with ID: <id>` for Bash, the `taskId` field for `delegate_task`. An Agent tool id or a thread id is not a task id.
+3. Under T3 Code, call `t3_background_wait({"taskIds": ["<id>"]})` with that id, after the launch has returned it, so the thread stays working until the job's completion notice arrives.
+
 ## Docs or skill changes
 
 When the diff holds no code (a README, a skill, a recipe), the steps keep their shape and change what they test:
