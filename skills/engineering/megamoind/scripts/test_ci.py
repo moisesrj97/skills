@@ -71,6 +71,28 @@ class Wait(unittest.TestCase):
         self.assertEqual(details["missing"], ["lintCodeQuality"])
         self.assertEqual(details["seen"], ["Jenkins Lint CodeQuality", "test"])
 
+    def test_a_rerun_checks_red_from_before_the_trigger_does_not_end_the_wait(self):
+        rounds = iter([[check("jenkins", "fail")], [check("jenkins", "fail")], [check("jenkins", "pending")],
+                       [check("jenkins", "pass")]])
+        state, _ = ci.wait(1, [], set(), 30, 3600, fetch=lambda pr: next(rounds), sleep=lambda s: None,
+                           now=lambda: 0, rerun={"jenkins"})
+        self.assertEqual(state, "green")
+
+    def test_a_rerun_check_that_goes_red_again_after_restarting_is_red(self):
+        rounds = iter([[check("jenkins", "fail"), check("lint", "fail")], [check("jenkins", "pending"), check("lint", "fail")],
+                       [check("jenkins", "fail"), check("lint", "fail")]])
+        state, details = ci.wait(1, [], set(), 30, 3600, fetch=lambda pr: next(rounds), sleep=lambda s: None,
+                                 now=lambda: 0, rerun={"jenkins"})
+        self.assertEqual(state, "red")
+        self.assertEqual([c["name"] for c in details["red"]], ["jenkins", "lint"])
+
+    def test_a_rerun_that_never_starts_times_out_naming_it_pending(self):
+        clock = iter([0, 0, 100])
+        state, details = ci.wait(1, [], set(), 30, 50, fetch=lambda pr: [check("jenkins", "fail")],
+                                 sleep=lambda s: None, now=lambda: next(clock), rerun={"jenkins"})
+        self.assertEqual(state, "timeout")
+        self.assertEqual([c["name"] for c in details["pending"]], ["jenkins"])
+
     def test_a_late_required_check_inside_the_grace_period_still_counts(self):
         rounds = iter([[check("lint", "pass")]] * 3 + [[check("lint", "pass"), check("jenkins", "pending")]] * 3
                       + [[check("lint", "pass")]] * 3 + [[check("lint", "pass"), check("jenkins", "pass")]])
@@ -127,7 +149,7 @@ class BranchWait(unittest.TestCase):
     def test_branch_waits_on_the_tip_resolved_once_at_start(self):
         self.stub_gh({"commits/feature": {"sha": "abc123"}})
         args = []
-        ci.wait = lambda target, req, skip, *rest, fetch=None: args.append((target, req, fetch)) or (
+        ci.wait = lambda target, req, skip, *rest, fetch=None, rerun=(): args.append((target, req, fetch)) or (
             "red", {"red": [{"name": "check", "state": "failure"}], "pending": [], "missing": []})
         self.assertEqual(ci.main(["wait", "--branch", "feature", "--required", "check"]), 1)
         self.assertEqual(args, [("abc123", ["check"], ci.fetch_commit_checks)])
@@ -135,7 +157,7 @@ class BranchWait(unittest.TestCase):
     def test_sha_pins_the_commit_without_a_lookup(self):
         self.stub_gh({})
         args = []
-        ci.wait = lambda target, *rest, fetch=None: args.append(target) or (
+        ci.wait = lambda target, *rest, fetch=None, rerun=(): args.append(target) or (
             "green", {"red": [], "pending": [], "missing": []})
         self.assertEqual(ci.main(["wait", "--branch", "feature", "--sha", "def456"]), 0)
         self.assertEqual((args, self.calls), (["def456"], []))
@@ -161,9 +183,11 @@ class Required(unittest.TestCase):
 
     def test_check_names_with_commas_pass_intact(self):
         args = []
-        ci.wait = lambda pr, req, skip, *rest: args.append((req, skip)) or ("green", {"red": [], "pending": [], "missing": []})
-        ci.main(["wait", "1", "--required", "test (ubuntu-latest, 20)", "--required", "lint", "--skip", "e2e (a, b)"])
-        self.assertEqual(args, [(["test (ubuntu-latest, 20)", "lint"], {"e2e (a, b)"})])
+        ci.wait = lambda pr, req, skip, *rest, rerun=(): args.append((req, skip, rerun)) or (
+            "green", {"red": [], "pending": [], "missing": []})
+        ci.main(["wait", "1", "--required", "test (ubuntu-latest, 20)", "--required", "lint", "--skip", "e2e (a, b)",
+                 "--rerun", "build (x, y)"])
+        self.assertEqual(args, [(["test (ubuntu-latest, 20)", "lint"], {"e2e (a, b)"}, {"build (x, y)"})])
 
     def test_reads_rulesets_and_classic_protection(self):
         rules = [{"type": "pull_request"},

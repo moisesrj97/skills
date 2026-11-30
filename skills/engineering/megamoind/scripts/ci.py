@@ -6,11 +6,13 @@ Usage:
       Prints the required check names from the branch rulesets and the classic branch
       protection, one per line. Nothing printed means neither declares any; exit 2 when a
       lookup fails.
-  ci.py wait (<pr> | --branch <b> [--sha <sha>]) [--required <name>]... [--skip <name>]... [--interval 30] [--timeout 3600]
+  ci.py wait (<pr> | --branch <b> [--sha <sha>]) [--required <name>]... [--skip <name>]... [--rerun <name>]... [--interval 30] [--timeout 3600]
       Polls the PR's checks, or with --branch the check runs and statuses of the branch's remote
       tip (resolved once at start, or --sha), until nothing is pending and every --required
       check has reported.
       --skip leaves checks out of the wait (e.g. ready-only ones on a draft, pending retarget).
+      --rerun names a check whose rerun was just triggered: its red counts as pending until the
+      wait has seen it pending once, so the red of the run before the trigger can't end the wait.
       Exit 0: all green. 1: some check red (named on stdout). 4: timeout (pending and
       missing named). 3: every reported check settled 15 minutes ago and a --required one
       never appeared (the names seen are printed, to catch a typo). 2: gh failed 3 polls in a row. A PR with no checks at all counts as
@@ -121,15 +123,23 @@ def fetch_commit_checks(sha):
     return checks
 
 
+def drop_stale_reruns(checks, rerun, restarted):
+    restarted.update(c["name"] for c in checks if c["name"] in rerun and c["bucket"] not in GREEN | RED)
+    return [{**c, "bucket": "pending", "state": f"rerun not started, last {c['state']}"}
+            if c["name"] in rerun and c["name"] not in restarted and c["bucket"] in RED else c
+            for c in checks]
+
+
 def wait(pr, required_names, skip, interval, timeout, fetch=fetch_checks, sleep=time.sleep, now=time.monotonic,
-         max_errors=3, grace=300, missing_grace=900):
+         max_errors=3, grace=300, missing_grace=900, rerun=()):
     start = now()
+    restarted = set()
     deadline = start + timeout
     errors = 0
     only_missing_since = None
     while True:
         try:
-            checks = fetch(pr)
+            checks = drop_stale_reruns(fetch(pr), rerun, restarted)
             errors = 0
         except RuntimeError:
             errors += 1
@@ -161,6 +171,7 @@ def main(argv=None):
     w.add_argument("--sha", help="with --branch: the commit to wait on")
     w.add_argument("--required", action="append", default=[], help="one check name; repeat the flag")
     w.add_argument("--skip", action="append", default=[], help="one check name; repeat the flag")
+    w.add_argument("--rerun", action="append", default=[], help="one check name; repeat the flag")
     w.add_argument("--interval", type=int, default=30)
     w.add_argument("--timeout", type=int, default=3600)
     args = parser.parse_args(argv)
@@ -175,9 +186,10 @@ def main(argv=None):
             sha = args.sha or branch_tip(args.branch)
             print(f"waiting on {args.branch} @ {sha}", file=sys.stderr)
             state, details = wait(sha, args.required, set(args.skip), args.interval, args.timeout,
-                                  fetch=fetch_commit_checks)
+                                  fetch=fetch_commit_checks, rerun=set(args.rerun))
         else:
-            state, details = wait(args.pr, args.required, set(args.skip), args.interval, args.timeout)
+            state, details = wait(args.pr, args.required, set(args.skip), args.interval, args.timeout,
+                                  rerun=set(args.rerun))
     except RuntimeError as error:
         print(f"gh failed: {error}", file=sys.stderr)
         return 2
