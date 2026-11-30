@@ -22,7 +22,7 @@ Before committing, grep the diff for URLs, IDs and absolute home paths.
 
 ## Shipping a change
 
-1. `npx skills add . --list` lists every skill with its description: the discovery check.
+1. `python3 scripts/check_skills.py`: the discovery check. It runs `npx skills add . --list` and exits 1 naming each skill it skipped (a frontmatter that isn't valid YAML, such as a description with an unquoted `: `). Ship only on exit 0.
 2. Ship straight to `main`, without asking and without a PR, with the ship-to-main recipe in `~/.claude/CLAUDE.md` "This machine". This repo's push ref is `<branch>:main`.
 3. Only when the user asks for a PR: a GitButler branch (`but branch new <short-kebab-description>`, no `PD-` prefix, never a `/`) and a draft PR with `but pr new <branch> -F <file> --draft`. Ask before marking it ready or merging.
 
