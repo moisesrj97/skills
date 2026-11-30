@@ -51,12 +51,16 @@ class Repo:
         (root / "packages/lib/src.txt").write_text("another branch's change")
         (root / ".env.test").write_text("KEY=1")
 
-    def run_gates(self, *gates):
+    def run_gates(self, *gates, branch="feature"):
         out = io.StringIO()
         with redirect_stdout(out), redirect_stderr(io.StringIO()):
-            code = isolated_gates.main(["feature", "--base", "main", "--repo", str(self.root),
+            code = isolated_gates.main([branch, "--base", "main", "--repo", str(self.root),
                                         *[a for g in gates for a in ("--gate", g)]])
         return code, out.getvalue()
+
+    def worktree_count(self):
+        out = subprocess.run(["git", "-C", str(self.root), "worktree", "list"], capture_output=True, text=True).stdout
+        return len(out.splitlines())
 
 
 class EndToEnd(Repo, unittest.TestCase):
@@ -65,8 +69,15 @@ class EndToEnd(Repo, unittest.TestCase):
                                    "grep -qx base packages/lib/build/out.txt",
                                    "test -f .env.test")
         self.assertEqual((code, out.count("PASS")), (0, 3), out)
-        worktrees = subprocess.run(["git", "-C", str(self.root), "worktree", "list"], capture_output=True, text=True)
-        self.assertEqual(len(worktrees.stdout.splitlines()), 1)
+        self.assertEqual(self.worktree_count(), 1)
+
+    def test_a_bench_arm_on_the_base_keeps_only_the_results_its_gates_copy_out(self):
+        results = Path(tempfile.mkdtemp())
+        code, out = self.run_gates(f"cp apps/web/index.txt {results}/main-1",
+                                   f"cp apps/web/index.txt {results}/main-2", branch="main")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([(results / f"main-{n}").read_text() for n in (1, 2)], ["base", "base"])
+        self.assertEqual(self.worktree_count(), 1)
 
     def test_a_failing_gate_exits_1_and_names_its_code(self):
         code, out = self.run_gates("true", "exit 3")
