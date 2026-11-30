@@ -36,7 +36,9 @@ The agent needs to know when it's done. Every agent brief must have concrete, te
 
 State what is out of scope, so the agent builds no more than the job needs and makes no assumptions about adjacent features.
 
-A brief that says no migration or compatibility work is needed cites where the data is stored and what an existing record does under the new code, with `file:line`. Without that check, say it is unverified.
+### Checked current state
+
+Every claim about how things are today (a size, a value, a behaviour, that no migration or compatibility work is needed) cites the `file:line` that shows it, worked out from the code rather than copied from the issue, or says "unverified: …". A no-migration claim cites where the data is stored and what an existing record does under the new code.
 
 ## Template
 
