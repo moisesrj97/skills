@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -31,7 +32,7 @@ class BuildOrder(unittest.TestCase):
         self.assertEqual(isolated_gates.build_order(packages, [root / "apps/web"]), ["@x/contracts", "@x/commons"])
 
 
-class EndToEnd(unittest.TestCase):
+class Repo:
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         root = self.root
@@ -57,6 +58,8 @@ class EndToEnd(unittest.TestCase):
                                         *[a for g in gates for a in ("--gate", g)]])
         return code, out.getvalue()
 
+
+class EndToEnd(Repo, unittest.TestCase):
     def test_gates_see_the_branch_alone_with_dependencies_built_from_the_copy_and_env_files(self):
         code, out = self.run_gates("grep -qx feature apps/web/index.txt",
                                    "grep -qx base packages/lib/build/out.txt",
@@ -69,6 +72,31 @@ class EndToEnd(unittest.TestCase):
         code, out = self.run_gates("true", "exit 3")
         self.assertEqual(code, 1)
         self.assertIn("FAIL (3): exit 3", out)
+
+
+class YarnBerryCache(Repo, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        (self.root / ".yarnrc.yml").write_text("enableGlobalCache: false\n")
+        (self.root / "yarn.lock").write_text("")
+        git(self.root, "add", ".yarnrc.yml", "yarn.lock")
+        git(self.root, "commit", "-qm", "yarn")
+        bin_dir = Path(tempfile.mkdtemp())
+        (bin_dir / "yarn").write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = config ]; then echo "$PWD/.yarn/cache"; exit 0; fi\n'
+            'printf "%s\\n" "$YARN_CACHE_FOLDER" > used-cache.txt\n')
+        (bin_dir / "yarn").chmod(0o755)
+        self.path = os.environ["PATH"]
+        os.environ["PATH"] = f"{bin_dir}:{self.path}"
+
+    def tearDown(self):
+        os.environ["PATH"] = self.path
+
+    def test_installs_from_the_shared_checkouts_cache_since_the_copys_is_empty(self):
+        cache = self.root.resolve() / ".yarn/cache"
+        code, out = self.run_gates(f"grep -qx '{cache}' used-cache.txt")
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

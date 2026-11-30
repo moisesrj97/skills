@@ -4,7 +4,8 @@
 Usage: isolated_gates.py <branch> --gate '<cmd>' [--gate '<cmd>']... [--base <ref>] [--dir <parent>] [--keep]
 
 Checks <branch> out detached in a new directory (under --dir, default the system temp dir), installs
-dependencies offline from the package manager's cache, builds every workspace package the touched
+dependencies offline from the package manager's cache (Yarn Berry's project cache is gitignored, so the
+copy reads the shared checkout's), builds every workspace package the touched
 packages depend on (dependencies first, from the copy, so they never resolve to the shared checkout's
 builds), copies the shared checkout's untracked .env* files, runs each gate from the copy's root, and
 removes the worktree unless --keep. Touched packages come from the <base>...<branch> diff (--base
@@ -39,11 +40,12 @@ def sh(cmd, cwd, env=None, shell=False):
     return result.stdout
 
 
-def install_command(root):
+def install_command(root, source):
     pm = preflight.package_manager(root)
     if pm == "yarn":
         if (root / ".yarnrc.yml").exists():
-            return ["yarn", "install", "--immutable"], {"YARN_ENABLE_NETWORK": "0"}
+            cache = sh(["yarn", "config", "get", "cacheFolder"], source).strip()
+            return ["yarn", "install", "--immutable"], {"YARN_ENABLE_NETWORK": "0", "YARN_CACHE_FOLDER": cache}
         return ["yarn", "install", "--offline", "--frozen-lockfile"], {}
     return {
         "pnpm": (["pnpm", "install", "--offline", "--frozen-lockfile"], {}),
@@ -102,7 +104,7 @@ def prepare(root, copy, branch, base):
     for file in env_files(root):
         (copy / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / file, copy / file)
-    cmd, extra_env = install_command(copy)
+    cmd, extra_env = install_command(copy, root)
     if cmd:
         print(f"install: {' '.join(cmd)}", file=sys.stderr)
         sh(cmd, copy, env={**os.environ, **extra_env})
