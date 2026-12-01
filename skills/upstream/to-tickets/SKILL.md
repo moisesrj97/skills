@@ -83,9 +83,9 @@ Leave any parent issue open and unchanged.
 
 <issue-template>
 
-## Parent
+## Parent (optional)
 
-A reference to the parent issue on the tracker (if the source was an existing issue, otherwise omit this section).
+The parent issue's title followed by its tracker reference. Omit the section when there is no parent issue.
 
 ## What to build
 
