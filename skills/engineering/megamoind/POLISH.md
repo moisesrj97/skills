@@ -12,6 +12,10 @@ A failing flow (with the verifier's evidence) or a red check (with the orchestra
 
 Start with `python3 <skill-dir>/scripts/metrics.py mark <state> "6 comments"`. Call the Skill tool with `comment-cleanup` over the whole branch diff (`<base>...<top>`). Done when its result is committed and the gates are green.
 
+## Late review
+
+Code that landed after the finisher's reviews (a verification fix, a user decision, a CI fix) gets one `diff-review` round with `lens=code` and one with `lens=security` over the range the orchestrator names, launched together, with the tag line as `role=review-late-<lens>`. Fix each finding as under "Fixes", or discard it with a one-line reason. Done when both rounds are sealed (`wait_rounds.py`), every finding is fixed or discarded and the gates are green.
+
 ## Report
 
 After each piece of work: your commits, each with the failure or step it answers.
