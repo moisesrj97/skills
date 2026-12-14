@@ -7,13 +7,15 @@ Keys: default_branch, gitbutler, gh_version, gh_attach_ok, codeowners, package_m
 dev_doctor, steering (files and their sections), merged_upstream (applied GitButler branches already
 merged upstream: update with `but pull` before implementing, or commits on files they touch fail), required_checks (of --base, else of the
 default branch; null with required_checks_error when a lookup failed), and with --base, touched_packages: each package.json directory the
-<base>...<head> diff touches, with the gate scripts it defines. Under GitButler HEAD merges
+<base>...<head> diff touches, with the gate scripts it defines, and dependent_packages: each other
+workspace package that depends on a touched one (a changed contract's consumers), with its gate scripts. Under GitButler HEAD merges
 every applied branch, so pass your branch as --head. With --files, files_in_other_branches: per path,
 the other applied GitButler branches (all but --head) whose diff from the target touches it, plus
 "(uncommitted)" when an uncommitted change does.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,6 +31,7 @@ CODEOWNERS = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"]
 STEERING = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md"]
 GATE_WORDS = {"ci", "lint", "test", "tests", "e2e", "type", "types", "typecheck", "tsc", "check"}
 # A gate only reads the code: these words mark scripts that write files or touch the outside world.
+SKIP_DIRS = {"node_modules", ".git", ".yarn", "build", "dist"}
 WRITE_WORDS = {"fix", "write", "watch", "dev", "deploy", "release", "publish", "migrate", "migration", "seed", "push",
                "update"}
 
@@ -95,6 +98,33 @@ def touched_packages(root, base, head):
     }
 
 
+def workspace_packages(root):
+    packages = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
+        if "package.json" in filenames:
+            try:
+                data = json.loads((Path(dirpath) / "package.json").read_text())
+            except ValueError:
+                continue
+            if data.get("name"):
+                packages[data["name"]] = {"dir": Path(dirpath), "data": data}
+    return packages
+
+
+def dependent_packages(root, touched):
+    packages = workspace_packages(root)
+    touched_names = {n for n, p in packages.items() if (str(p["dir"].relative_to(root)) or ".") in touched}
+    dependents = {}
+    for name, package in packages.items():
+        data = package["data"]
+        deps = {**data.get("dependencies", {}), **data.get("devDependencies", {}), **data.get("peerDependencies", {})}
+        where = str(package["dir"].relative_to(root)) or "."
+        if where not in touched and touched_names & deps.keys():
+            dependents[where] = {k: v for k, v in (data.get("scripts") or {}).items() if is_gate(k)}
+    return dict(sorted(dependents.items()))
+
+
 MERGED_UPSTREAM = re.compile(r"\[([^\]]+)\] \(merged upstream\)")
 
 
@@ -155,6 +185,8 @@ def collect(root, base=None, head="HEAD", files=()):
         facts["required_checks_error"] = str(error)
     if base:
         facts["touched_packages"] = touched_packages(root, base, head)
+        if facts["touched_packages"] is not None:
+            facts["dependent_packages"] = dependent_packages(root, facts["touched_packages"])
     if files:
         status = applied_branches(root) if facts["gitbutler"] else None
         facts["files_in_other_branches"] = files_in_other_branches(root, status, files, head) if status else None

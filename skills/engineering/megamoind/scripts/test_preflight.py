@@ -46,6 +46,20 @@ class TouchedPackages(unittest.TestCase):
         self.assertEqual(preflight.package_manager(root), "yarn")
 
 
+class DependentPackages(unittest.TestCase):
+    def test_names_the_workspaces_that_depend_on_a_touched_package(self):
+        root = Path(tempfile.mkdtemp())
+        for where, name, deps in (("packages/contracts", "@x/contracts", {}),
+                                  ("apps/api", "@x/api", {"@x/contracts": "workspace:*"}),
+                                  ("apps/editor", "@x/editor", {"@x/api": "workspace:*"}),
+                                  ("apps/api/node_modules/@x/stale", "@x/stale", {"@x/contracts": "1"})):
+            (root / where).mkdir(parents=True)
+            (root / where / "package.json").write_text(json.dumps(
+                {"name": name, "devDependencies": deps, "scripts": {"ci:test": "jest", "dev": "vite"}}))
+        dependents = preflight.dependent_packages(root, {"packages/contracts": {}})
+        self.assertEqual(dependents, {"apps/api": {"ci:test": "jest"}})
+
+
 class FilesInOtherBranches(unittest.TestCase):
     def test_names_each_other_applied_branch_and_uncommitted_change_touching_a_path(self):
         root = Path(tempfile.mkdtemp())

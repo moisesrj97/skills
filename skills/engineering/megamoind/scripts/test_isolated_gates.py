@@ -27,7 +27,7 @@ class BuildOrder(unittest.TestCase):
         package(root, "packages/unused", "@x/unused")
         package(root, "apps/web", "@x/web", deps=["@x/commons", "react"])
         package(root, "apps/web/node_modules/@x/stale", "@x/stale")
-        packages = isolated_gates.workspace_packages(root)
+        packages = isolated_gates.preflight.workspace_packages(root)
         self.assertNotIn("@x/stale", packages)
         self.assertEqual(isolated_gates.build_order(packages, [root / "apps/web"]), ["@x/contracts", "@x/commons"])
 

@@ -17,7 +17,6 @@ defaults to the default branch).
 Exit 0: every gate passed. 1: a gate failed (each gate's exit code is printed). 2: setup failed.
 """
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -27,9 +26,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import preflight  # noqa: E402
-
-SKIP_DIRS = {"node_modules", ".git", ".yarn", "build", "dist"}
-
 
 class SetupError(Exception):
     pass
@@ -55,20 +51,6 @@ def install_command(root, source):
         "npm": (["npm", "ci", "--offline"], {}),
         "bun": (["bun", "install", "--frozen-lockfile"], {}),
     }.get(pm, (None, {}))
-
-
-def workspace_packages(root):
-    packages = {}
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
-        if "package.json" in filenames:
-            try:
-                data = json.loads((Path(dirpath) / "package.json").read_text())
-            except ValueError:
-                continue
-            if data.get("name"):
-                packages[data["name"]] = {"dir": Path(dirpath), "data": data}
-    return packages
 
 
 def build_order(packages, touched_dirs):
@@ -119,7 +101,7 @@ def prepare(root, copy, branch, base):
             sh(cmd, copy, env={**os.environ, **extra_env, "YARN_ENABLE_NETWORK": "1"})
     touched = preflight.touched_packages(copy, base, "HEAD") or {}
     pm = preflight.package_manager(copy) or "npm"
-    packages = workspace_packages(copy)
+    packages = preflight.workspace_packages(copy)
     for name in build_order(packages, [copy / d for d in touched]):
         if "build" in (packages[name]["data"].get("scripts") or {}):
             print(f"build: {name}", file=sys.stderr)

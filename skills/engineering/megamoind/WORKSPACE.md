@@ -7,6 +7,7 @@ Megamoind's rules for every agent that touches the branch: the orchestrator, the
 The checks that must be green before any push: type-check, lint and tests for **every project the change touches**. In a monorepo that means each touched package's own `ci` (or equivalent) script as well as the root's.
 
 - Read the commands from the project's `CLAUDE.md` / `CLAUDE.local.md`, else from `python3 <skill-dir>/scripts/preflight.py --base <base> --head <branch>`: its `touched_packages` lists every package the branch's diff touches, the root included, with the gate scripts each defines, and `package_manager` names the runner.
+- The packages in preflight's `dependent_packages` depend on a touched one (a changed contract's consumers): their type-check and tests are gates too, since CI runs them against your change.
 - Launch a long suite (several minutes) in the background from the start, so the foreground timeout can't kill it.
 - If preflight reports `dev_doctor`, run `yarn dev:doctor --flow <flow> --no-services` before the first type-check and after any pull that touches `packages/`. It rebuilds stale workspace builds, which otherwise read as a red gate.
 - A heavy spec that times out under full-suite load counts as red only after it fails again in isolation.
