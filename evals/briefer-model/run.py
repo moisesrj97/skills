@@ -78,7 +78,7 @@ Repo: {case['repo']}
 
 You are the briefer. Read {SKILL_DIR}/BRIEF.md before anything else and follow it.
 
-This run replays a past one, so some of BRIEF.md can't run. Skip `preflight.py`, `but` and `gh`, and write "skipped (bench)" for the Base, CODEOWNERS, Required checks and Evidence media items. Don't start the app, tests or LLM calls: where BRIEF.md asks for a run, put its script and checklist in the draft for the orchestrator. Write nothing outside {run_dir}.
+This run replays a past one, so exactly these parts of BRIEF.md change: skip `preflight.py`, `but` and `gh`, and write "skipped (bench)" for the Base, CODEOWNERS, Required checks and Evidence media items. Don't start the app, tests or LLM calls: where BRIEF.md asks for a run, put its script and checklist in the draft for the orchestrator. Every other part of BRIEF.md runs as written, its Skill calls and the Minimoi item included. Write nothing outside {run_dir}.
 
 Your report goes to {run_dir}/brief.md, starting with `Head: {sha}` and ending in `END OF REPORT`. A HITL question goes into the report and ends your turn instead of being asked.
 """

@@ -66,5 +66,12 @@ class ReportTest(unittest.TestCase):
         self.assertIn("core: separated", run.report(rows))
 
 
+class BrieferPromptTest(unittest.TestCase):
+    def test_the_bench_exemption_keeps_the_skill_calls_and_minimoi(self):
+        prompt = run.briefer_prompt({"ticket": "PD-1", "base": "abc", "repo": "/r", "request": "do it"}, Path("/tmp/x"))
+        self.assertIn("exactly these parts of BRIEF.md change", prompt)
+        self.assertIn("its Skill calls and the Minimoi item included", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()
