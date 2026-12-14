@@ -15,7 +15,7 @@ Default to the current session unless the user names another. In Claude Code, `p
 python3 <skill-dir>/scripts/condense_session.py <session.jsonl> [--max 400]
 ```
 
-Each line starts with its `[index]`, the evidence reference. `--max` caps each entry's length. To see more of a few entries, re-run with a larger `--max` and grep their indexes. Read other agents' logs in their own format.
+To keep the timeline in a file, name it after the session id, in your scratchpad: several retros run at once and share `/tmp`, so a fixed name like `c.txt` gets another retro's timeline written over it. Each line starts with its `[index]`, the evidence reference. `--max` caps each entry's length. To see more of a few entries, re-run with a larger `--max` and grep their indexes. Read other agents' logs in their own format.
 
 ## 2. Hunt the friction
 
