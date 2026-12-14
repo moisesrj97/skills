@@ -17,7 +17,7 @@ A flow step that calls an LLM or a paid service goes into your report as the exa
 
 Each flow leaves evidence (a screenshot, a recording or a trace excerpt) following [`EVIDENCE.md`](EVIDENCE.md), failing flows too, so the polisher sees what broke.
 
-A start command that fails twice is HITL, with the command and its error; if it still can't run, record what went unverified for the PR description and the report, naming that command. A flow is unverified only after such a failed start.
+Before reporting a file, an env or a service as missing, check it with `test -e <path> && echo present`, `ls -la <dir>` (a plain `ls` hides dotfiles such as `.env`) or a request to its port: a probe that errors or prints nothing proves nothing. A start command that fails twice is HITL, with the command and its error; if it still can't run, record what went unverified for the PR description and the report, naming that command. A flow is unverified only after such a failed start.
 
 ## Teardown
 
