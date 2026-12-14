@@ -135,7 +135,7 @@ Loop until every check is green:
 2. On any red check, required or not, diagnose with the tools at hand: a CI skill the project or the user has installed, `gh pr checks`, the job logs. Classify it:
    - **stale base**, checked first: `ci.py` printed `behind:` and the red sits in files outside your diff (a type error in code you didn't touch, a scan of a lockfile you didn't change). Update (`but pull`, under step 1's conditions), rerun the gates, push with step 7's `push_layer.py` and wait again, before any rerun. When step 1's conditions keep you from updating, leave it and list it for the report;
    - **caused by this change**: send it to the polisher; once its report says the fix is committed and the gates are green, push with step 7's `push_layer.py`;
-   - **flaky or infrastructure**: re-run it once and wait again adding `--rerun "<name>"` for it, so the red from before the re-run can't end the wait; red again is HITL;
+   - **flaky or infrastructure**: re-run it once with its CI's own tool and wait again adding `--rerun "<name>"` for it, so the red from before the re-run can't end the wait; red again is HITL. `gh run rerun` reaches GitHub Actions jobs only: a Jenkins check reruns with the `jenkins-ci` skill's `jenkins-rerun <PR | build URL>`. Jenkins sits behind the VPN, and its scripts exit 4 with "connect the VPN" when it is down: that is HITL, asking the user to connect it;
    - **also red on `<base>`**: HITL, leave it alone.
 3. Back to 1.
 

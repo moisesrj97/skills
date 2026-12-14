@@ -13,6 +13,8 @@ Usage:
       --skip leaves checks out of the wait (e.g. ready-only ones on a draft, pending retarget).
       --rerun names a check whose rerun was just triggered: its red counts as pending until the
       wait has seen it pending once, so the red of the run before the trigger can't end the wait.
+      Trigger the rerun with the CI's own tool: `gh run rerun` reaches Actions jobs only, so a
+      Jenkins check needs the jenkins-ci skill's `jenkins-rerun <PR | build URL>`.
       Exit 0: all green. 1: some check red (named on stdout). 4: timeout (pending and
       missing named). 3: every reported check settled 15 minutes ago and a --required one
       never appeared (the names seen are printed, to catch a typo). 2: gh failed 3 polls in a row. A PR with no checks at all counts as
@@ -186,7 +188,8 @@ def main(argv=None):
     w.add_argument("--sha", help="with --branch: the commit to wait on")
     w.add_argument("--required", action="append", default=[], help="one check name; repeat the flag")
     w.add_argument("--skip", action="append", default=[], help="one check name; repeat the flag")
-    w.add_argument("--rerun", action="append", default=[], help="one check name; repeat the flag")
+    w.add_argument("--rerun", action="append", default=[],
+                   help="one check name whose rerun you triggered (Jenkins: jenkins-rerun); repeat the flag")
     w.add_argument("--interval", type=int, default=30)
     w.add_argument("--timeout", type=int, default=3600)
     args = parser.parse_args(argv)
