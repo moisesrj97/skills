@@ -112,6 +112,8 @@ Otherwise open one PR per layer, bottom first. For each, call the Skill tool wit
 
 `github-pr` writes the title and description and opens the PR **ready for review**, so the full CI runs (some checks skip drafts); with `stop-at=draft`, as a draft. A tidy PR's description says it changes structure only and names the ticket's PR it serves.
 
+Under T3 Code, link a GitHub-issue ticket to the thread with `link_issue`. It resolves GitHub issue URLs only, so a tracker ticket (ClickUp) is linked through the PR description alone.
+
 Then write the step 9 report as `STATUS: interim — CI pending`, to the caller's report path or else `<run-dir>/report.md`, and, unless a caller passed a path, tell the user with `PushNotification` that the PR (or the pushed branch) is ready to look at. Most runs need no CI fix, so the user can start reviewing while CI runs. Notify again only when the run stops on a HITL; a green CI ends quietly in the final report.
 
 Done when every layer has its PR. Keep each one current through steps 6 and 8: a fix that changes what an evidence file shows means capturing it again and re-attaching it, and a step 8 fix that changes exposed code means rerunning `merge-risk` and updating the section (`gh pr edit <number> --body-file <file>`). A `but pull` mid-run, yours or another session's, rebases your layers and their base, so every later push runs `push_layer.py` over all the layers, not only the one the fix landed on.
