@@ -9,7 +9,7 @@ Build and sharpen the project's domain model as you design: challenge terms, inv
 
 ## File structure
 
-Most repos have a single context:
+Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
 
 ```
 /

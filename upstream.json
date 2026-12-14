@@ -1,7 +1,7 @@
 {
   "skills": {
     "codebase-design": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -10,7 +10,7 @@
       "repo": "mattpocock/skills"
     },
     "diagnosing-bugs": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -19,7 +19,7 @@
       "repo": "mattpocock/skills"
     },
     "domain-modeling": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -28,7 +28,7 @@
       "repo": "mattpocock/skills"
     },
     "grill-me": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -37,7 +37,7 @@
       "repo": "mattpocock/skills"
     },
     "grilling": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -46,7 +46,7 @@
       "repo": "mattpocock/skills"
     },
     "improve-codebase-architecture": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -55,7 +55,7 @@
       "repo": "mattpocock/skills"
     },
     "prototype": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -64,7 +64,7 @@
       "repo": "mattpocock/skills"
     },
     "setup-repo": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -82,7 +82,7 @@
       "repo": "overment/skills"
     },
     "tdd": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -100,7 +100,7 @@
       "repo": "mattpocock/skills"
     },
     "to-spec": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -109,7 +109,7 @@
       "repo": "mattpocock/skills"
     },
     "to-tickets": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -118,7 +118,7 @@
       "repo": "mattpocock/skills"
     },
     "triage": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -127,7 +127,7 @@
       "repo": "mattpocock/skills"
     },
     "unslop": {
-      "checked": "43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9",
+      "checked": "0a7e681e52d45436846fd182ca728e7d5b5f7435",
       "imported": "6e359ce0aba9e927914d8a940510aa2ef66a8f23",
       "license": "MIT",
       "license_file": "licenses/cursor-plugins-pstack",
@@ -136,7 +136,7 @@
       "repo": "cursor/plugins"
     },
     "walkthrough": {
-      "checked": "8d4cdfda086d86cc689dafa28b2c2bef535f4039",
+      "checked": "366b4085c659964369a9598fff906aa1c00736a9",
       "imported": "4c394a5a6d99e15153fc8e2aa0e4d2e42fa54132",
       "license": "MIT",
       "license_file": "licenses/noel-lopez-skills",
@@ -145,7 +145,7 @@
       "repo": "noel-lopez/skills"
     },
     "wayfinder": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
@@ -154,7 +154,7 @@
       "repo": "mattpocock/skills"
     },
     "writing-for-agents": {
-      "checked": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "checked": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
       "imported": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "license": "MIT",
       "license_file": "licenses/mattpocock-skills",
