@@ -12,6 +12,8 @@ Everything you read stays in your context and is re-read on every later turn, so
 - **Ranges**: locate with `rg -n`, then read the lines you need (`sed -n '<a>,<b>p' <file>`, a function or a test block with a few lines around it). Read a whole file only when you will rewrite most of it.
 - **Batches**: send the reads and searches that don't depend on each other as parallel tool calls in one turn, e.g. the file you will change, its test and the helper the brief names to reuse.
 
+Before editing a file the brief's plan doesn't list, run `python3 <skill-dir>/scripts/preflight.py --files <path> --head <branch>`: a path its `files_in_other_branches` ties to another branch is one GitButler may lock to that branch, so `but commit` refuses your hunk there. Raise it as HITL before editing, naming the branch and proposing the brief's default for such a collision (basing on that branch, or the change as a follow-up once it merges).
+
 Run type-check and the single test files you are touching as you go, and the gates once at the end. Commit locally at each working checkpoint.
 
 When the brief rules out tests, write a **failure-path checklist** to `<run-dir>/failure-paths.md`: for every async call or batch, its partial failure, total failure and empty result, plus the id types that cross a `String()`/`Number()` conversion. Each item is handled in code or marked accepted.
