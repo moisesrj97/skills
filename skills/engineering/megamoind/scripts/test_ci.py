@@ -1,7 +1,7 @@
 import io
 import json
 import sys
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import unittest
 from pathlib import Path
 
@@ -166,6 +166,38 @@ class BranchWait(unittest.TestCase):
         for argv in (["wait"], ["wait", "1", "--branch", "feature"]):
             with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
                 ci.main(argv)
+
+
+class Behind(unittest.TestCase):
+    def setUp(self):
+        self.real = (ci.gh, ci.wait, ci.behind)
+
+    def tearDown(self):
+        ci.gh, ci.wait, ci.behind = self.real
+
+    def test_counts_base_commits_the_head_lacks(self):
+        ci.gh = lambda *a, cwd=None: (0, json.dumps({"headRefOid": "abc", "baseRefName": "main"}), "")
+        calls = []
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return type("R", (), {"returncode": 0, "stdout": "4\n"})()
+        self.assertEqual(ci.behind(7, run=run), ("main", 4))
+        self.assertEqual(calls[-1], ["git", "rev-list", "--count", "abc..origin/main"])
+
+    def test_a_red_pr_behind_its_base_says_so(self):
+        ci.wait = lambda *a, **kw: ("red", {"red": [{"name": "Jenkins", "state": "failure"}], "pending": [], "missing": []})
+        ci.behind = lambda pr: ("main", 3)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(ci.main(["wait", "7"]), 1)
+        self.assertIn("behind: 3 commits of origin/main", out.getvalue())
+
+    def test_a_green_pr_never_looks(self):
+        ci.wait = lambda *a, **kw: ("green", {"red": [], "pending": [], "missing": []})
+        ci.behind = lambda pr: self.fail("looked")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(ci.main(["wait", "7"]), 0)
 
 
 class Required(unittest.TestCase):

@@ -17,6 +17,9 @@ Usage:
       missing named). 3: every reported check settled 15 minutes ago and a --required one
       never appeared (the names seen are printed, to catch a typo). 2: gh failed 3 polls in a row. A PR with no checks at all counts as
       pending for 5 minutes, then green when nothing it requires is left to wait for.
+      On red, a PR whose head lacks commits of its base branch adds `behind: <n> commits of
+      origin/<base>`: CI builds the head without merging the base, so a red outside the diff may
+      be the base's, fixed there since.
 """
 import argparse
 import json
@@ -160,6 +163,18 @@ def wait(pr, required_names, skip, interval, timeout, fetch=fetch_checks, sleep=
         sleep(interval)
 
 
+def behind(pr, run=subprocess.run):
+    """(base, commits on origin/<base> the PR head lacks), or None when gh or git can't tell."""
+    code, out, _ = gh("pr", "view", str(pr), "--json", "headRefOid,baseRefName")
+    if code != 0:
+        return None
+    view = json.loads(out)
+    base = view["baseRefName"]
+    run(["git", "fetch", "--quiet", "origin", base], capture_output=True, text=True)
+    count = run(["git", "rev-list", "--count", f"{view['headRefOid']}..origin/{base}"], capture_output=True, text=True)
+    return (base, int(count.stdout)) if count.returncode == 0 else None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -202,6 +217,10 @@ def main(argv=None):
         print(f"missing: {name} (required, not reported yet)")
     if "seen" in details:
         print(f"seen: {', '.join(details['seen'])}")
+    if state == "red" and args.pr:
+        lag = behind(args.pr)
+        if lag and lag[1]:
+            print(f"behind: {lag[1]} commits of origin/{lag[0]}")
     return {"green": 0, "red": 1, "missing": 3, "timeout": 4}[state]
 
 

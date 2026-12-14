@@ -130,10 +130,10 @@ Loop until every check is green:
 
    It exits 0 once every check on the PR is green, required or not, and every required check has reported (some appear minutes after the others, and `gh pr checks --required` can't show one missing), or once a PR with no checks at all has had 5 minutes to get some and requires none; 1 with the red checks named; 3 when a required check still hasn't appeared 15 minutes after the rest settled, with the names it saw (fix the name and wait again); 4 after an hour with what is still pending or missing; 2 when `gh` failed three polls in a row. With `stop-at=draft`, pass the ready-only checks in `--skip` and list them in the report as pending for the caller. A layer stacked on another gets the checks that run only on PRs based on the default branch once the layer below merges: pass those in `--skip` too and list them as "pending retarget". When T3 Code delegated the ticket, wait inside the turn as WORKSPACE.md's "Waiting on background work" says.
 2. On any red check, required or not, diagnose with the tools at hand: a CI skill the project or the user has installed, `gh pr checks`, the job logs. Classify it:
+   - **stale base**, checked first: `ci.py` printed `behind:` and the red sits in files outside your diff (a type error in code you didn't touch, a scan of a lockfile you didn't change). Update (`but pull`, under step 1's conditions), rerun the gates, push with step 7's `push_layer.py` and wait again, before any rerun. When step 1's conditions keep you from updating, leave it and list it for the report;
    - **caused by this change**: send it to the polisher; once its report says the fix is committed and the gates are green, push with step 7's `push_layer.py`;
    - **flaky or infrastructure**: re-run it once and wait again adding `--rerun "<name>"` for it, so the red from before the re-run can't end the wait; red again is HITL;
-   - **also red on `<base>`**: HITL, leave it alone;
-   - **base staleness** (foreign): a scan that compares against a default branch newer than `<base>`, on a PR that touches no lockfile. Leave it and list it for the report; updating the base is the caller's.
+   - **also red on `<base>`**: HITL, leave it alone.
 3. Back to 1.
 
 Stop with HITL after 3 fix pushes that haven't turned CI green: the loop isn't converging.
