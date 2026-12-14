@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Push a ticket's layers, bottom first, without republishing a base that `but pull` rebased locally.
 
-Usage: push_layer.py <layer>... --base <base> [--repo <dir>]
+Usage: push_layer.py <layer>... --base <base> [--behind-ok] [--repo <dir>]
 
 For each layer, the branch below it is the previous layer, or <base> for the first. When that branch's
 local tip differs from origin's (a `but pull` rebased it) and it isn't the default branch, the layer's own
@@ -11,6 +11,9 @@ whose per-file line counts differ from the local layer's is refused. A layer alr
 Prints one line per layer: `<action> <layer> <sha> <how>`. The last line is `open-with: but` when nothing
 was replayed, else `open-with: gh` (open those PRs with `gh pr create --base <below> --head <layer>`, since
 `but pr new` would force-push the rebased base).
+When <base> is the default branch and origin's has commits the bottom layer lacks, nothing is pushed: it
+prints `behind: <n> commits of origin/<default>` and exits 3, since CI builds the layer as is, without them.
+--behind-ok pushes anyway.
 Exit 0: done. 1: a replay conflicted or changed the layer's diff (`refused` line); nothing from that layer up
 is pushed. 2: git failed.
 """
@@ -55,9 +58,13 @@ def numstat(repo, a, b):
     return git(repo, "diff", "--numstat", a, b)
 
 
-def push_layers(repo, layers, base):
+def push_layers(repo, layers, base, behind_ok=False):
     git(repo, "fetch", "--quiet", "origin")
     default = default_branch(repo)
+    if base == default and not behind_ok:
+        behind = int(git(repo, "rev-list", "--count", f"{layers[0]}..origin/{default}"))
+        if behind:
+            return [f"behind: {behind} commits of origin/{default}"], 3
     lines, replayed = [], False
     below = base
     for layer in layers:
@@ -92,11 +99,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("layers", nargs="+", help="the ticket's layers, bottom first")
     parser.add_argument("--base", required=True)
+    parser.add_argument("--behind-ok", action="store_true")
     parser.add_argument("--repo", default=".")
     args = parser.parse_args(argv)
     try:
         repo = git(args.repo, "rev-parse", "--show-toplevel")
-        lines, code = push_layers(repo, args.layers, args.base)
+        lines, code = push_layers(repo, args.layers, args.base, args.behind_ok)
     except GitError as error:
         print(error, file=sys.stderr)
         return 2

@@ -101,7 +101,7 @@ Push every layer, here and on every later push, with one command from the repo r
 python3 <skill-dir>/scripts/push_layer.py <layer>... --base <base>   # bottom first
 ```
 
-It pushes each layer's tip, unless the branch below it differs from its origin (a `but pull` rebased it locally): then it replays the layer onto origin's copy and pushes that SHA, so a base with an open PR isn't republished. Exit 1 (a `refused` line) means the layer needs the base's local commits: HITL, since publishing the base is its owner's call.
+It pushes each layer's tip, unless the branch below it differs from its origin (a `but pull` rebased it locally): then it replays the layer onto origin's copy and pushes that SHA, so a base with an open PR isn't republished. Exit 1 (a `refused` line) means the layer needs the base's local commits: HITL, since publishing the base is its owner's call. Exit 3 (`behind:`) means the default branch moved since your base, and CI builds your layers without it: update (`but pull`, under step 1's conditions), rerun the gates and run the push again. When step 1's conditions keep you from updating, push with `--behind-ok` and list the stale base for the report.
 
 With `stop-at=pushed`, run `merge-risk` over each layer's range for the report, and skip the rest of this step but its interim report.
 

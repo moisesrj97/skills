@@ -87,5 +87,27 @@ class PushLayer(unittest.TestCase):
         self.assertEqual(git(self.repo, "ls-remote", "origin", "refs/heads/layer"), "")
 
 
+class Behind(unittest.TestCase):
+    def setUp(self):
+        case = PushLayer()
+        case.setUp()
+        self.repo, self.commit = case.repo, case.commit
+        git(self.repo, "switch", "--quiet", "-c", "ticket", "main")
+        self.commit("ticket.txt", "t1")
+        git(self.repo, "switch", "--quiet", "main")
+        self.commit("main3.txt", "m3")
+        git(self.repo, "push", "--quiet", "origin", "main")
+
+    def test_a_layer_behind_the_default_branch_is_not_pushed(self):
+        lines, code = push_layer.push_layers(str(self.repo), ["ticket"], "main")
+        self.assertEqual((code, lines), (3, ["behind: 1 commits of origin/main"]))
+        self.assertEqual(git(self.repo, "ls-remote", "origin", "refs/heads/ticket"), "")
+
+    def test_behind_ok_pushes_anyway(self):
+        _, code = push_layer.push_layers(str(self.repo), ["ticket"], "main", behind_ok=True)
+        self.assertEqual(code, 0)
+        self.assertNotEqual(git(self.repo, "ls-remote", "origin", "refs/heads/ticket"), "")
+
+
 if __name__ == "__main__":
     unittest.main()
