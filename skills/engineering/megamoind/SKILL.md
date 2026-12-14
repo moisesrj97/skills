@@ -79,7 +79,7 @@ Once the report is accepted, close the implementer and start the finisher (see "
 
 ### 3. Tidy after and pair review, 4. Security review (finisher)
 
-The finisher follows FINISH.md and reports once both are done. Once its report is accepted, close it.
+The finisher follows FINISH.md and reports once both are done. Once its report is accepted, close it. Under T3 Code, the completion notices of its review rounds land in your thread rather than its own; it waits on the round files with `wait_rounds.py`, so the notices need no relay.
 
 ### 5. Verify in the real app (verifier)
 
