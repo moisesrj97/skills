@@ -199,7 +199,7 @@ class Collect(unittest.TestCase):
 class Skill(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
-        self.state = self.root / "PD-1-metrics.json"
+        self.state = self.root / "metrics.json"
 
     def state_after(self, *argv):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -236,7 +236,7 @@ class Skill(unittest.TestCase):
 class Phases(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
-        self.state = self.root / "PD-1-metrics.json"
+        self.state = self.root / "metrics.json"
         with contextlib.redirect_stdout(io.StringIO()):
             metrics.main(["start", "PD-1", "--dir", str(self.root)])
 
@@ -269,6 +269,47 @@ class Phases(unittest.TestCase):
         self.assertEqual(self.mark("5 verify")[0], 0)
 
 
+class RunDir(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.original = metrics.RUNS
+        metrics.RUNS = self.root / "runs"
+
+    def tearDown(self):
+        metrics.RUNS = self.original
+
+    def run_cli(self, *argv):
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            code = metrics.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_start_creates_the_durable_run_dir_and_prints_it(self):
+        _, out, _ = self.run_cli("start", "PD-1")
+        run_dir = self.root / "runs" / "PD-1"
+        self.assertTrue((run_dir / "metrics.json").exists())
+        self.assertIn(f"run-dir: {run_dir}", out)
+
+    def test_a_second_start_resumes_the_run_and_keeps_its_marks(self):
+        _, first, _ = self.run_cli("start", "PD-1")
+        state = self.root / "runs" / "PD-1" / "metrics.json"
+        self.run_cli("mark", str(state), "2 implement")
+        _, second, _ = self.run_cli("start", "PD-1")
+        self.assertEqual(first.splitlines()[0], second.splitlines()[0])
+        self.assertEqual([m["phase"] for m in json.loads(state.read_text())["marks"]], ["0 brief", "2 implement"])
+
+    def test_a_start_after_collect_mints_a_new_run(self):
+        state = self.root / "runs" / "PD-1" / "metrics.json"
+        state.parent.mkdir(parents=True)
+        state.write_text(json.dumps({"run": "PD-1-20261117100000", "ticket": "PD-1", "collected": True, "marks": []}))
+        _, out, _ = self.run_cli("start", "PD-1")
+        self.assertNotIn("PD-1-20261117100000", out)
+
+    def test_mark_on_a_missing_state_names_the_resume_command(self):
+        code, _, err = self.run_cli("mark", str(self.root / "gone" / "metrics.json"), "2 implement")
+        self.assertEqual(code, 2)
+        self.assertIn("metrics.py start", err)
+
+
 class Verify(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -280,6 +321,10 @@ class Verify(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             metrics.main(["collect", str(self.state), "--log", str(self.log), *flags])
         return json.loads(self.log.read_text().splitlines()[-1])
+
+    def test_collect_marks_the_state_collected(self):
+        self.collected()
+        self.assertTrue(json.loads(self.state.read_text())["collected"])
 
     def test_collect_records_the_verify_outcome(self):
         run = self.collected("--flows", "6", "--failures", "2", "--unverified", "1")

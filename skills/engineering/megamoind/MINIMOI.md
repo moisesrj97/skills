@@ -17,7 +17,7 @@ You run every step yourself, with no briefer, implementer, finisher, polisher or
 
 ### 0. Brief (direct runs)
 
-megamoind's step 0, with the briefer's research and round from [`BRIEF.md`](BRIEF.md) done by you, started with `metrics.py start <ticket> --dir <scratchpad> --skill minimoi`, on the ticket `minimoi` already fetched and found eligible: no second fetch and no "Minimoi" question. The plan names no tidyings and, for a bug, cites the confirmed cause instead of running `diagnosing-bugs`. Write the brief with the line `mode: minimoi`.
+megamoind's step 0, with the briefer's research and round from [`BRIEF.md`](BRIEF.md) done by you, started with `metrics.py start <ticket> --skill minimoi`, on the ticket `minimoi` already fetched and found eligible: no second fetch and no "Minimoi" question. The plan names no tidyings and, for a bug, cites the confirmed cause instead of running `diagnosing-bugs`. Write the brief with the line `mode: minimoi`.
 
 ### 1. Branch
 

@@ -1,6 +1,6 @@
 # Evidence for the PR
 
-Every flow the verifier reports, pass or fail, carries evidence: a file that shows the observable step 0 named as that flow's proof. A verdict without one counts as unverified. The files go in `<scratchpad>/pr-evidence/`, named after the flow and state (`export-queued.png`, `export-retry.mp4`, `export-retry.log`), and the passing ones end up in the PR's `## Evidence` section.
+Every flow the verifier reports, pass or fail, carries evidence: a file that shows the observable step 0 named as that flow's proof. A verdict without one counts as unverified. The files go in `<run-dir>/pr-evidence/`, named after the flow and state (`export-queued.png`, `export-retry.mp4`, `export-retry.log`), and the passing ones end up in the PR's `## Evidence` section.
 
 ## Pick the kind
 

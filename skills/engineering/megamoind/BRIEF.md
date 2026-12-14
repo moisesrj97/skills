@@ -1,6 +1,6 @@
 # Step 0 research and brief (briefer)
 
-You draft megamoind's step 0 brief; the orchestrator asks the user and writes the answers in. `<skill-dir>` is megamoind's folder, the one holding this file. Write the draft to `<scratchpad>/<ticket>-brief.md`: each item of the round below with its proposal, and which of [`MINIMOI.md`](MINIMOI.md)'s "Eligibility" conditions the ticket meets.
+You draft megamoind's step 0 brief; the orchestrator asks the user and writes the answers in. `<skill-dir>` is megamoind's folder, the one holding this file. Write the draft to `<run-dir>/brief.md`: each item of the round below with its proposal, and which of [`MINIMOI.md`](MINIMOI.md)'s "Eligibility" conditions the ticket meets.
 
 ## Research
 

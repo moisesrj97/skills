@@ -2,9 +2,11 @@
 """Time, tokens and context of a megamoind run, logged for later comparison.
 
 Usage:
-  metrics.py start <ticket> --dir <scratchpad> [--skill megamoind|minimoi]
-      Writes <scratchpad>/<ticket>-metrics.json and prints the run tag line. Every agent the
-      run starts carries that line in its prompt, with its role (`role=implementer`).
+  metrics.py start <ticket> [--dir <run dir>] [--skill megamoind|minimoi]
+      Writes <run dir>/metrics.json (default run dir ~/.skill-docs/megamoind/runs/<ticket>, which a
+      reboot keeps) and prints the run tag line, the state file and the run dir. Every agent the run
+      starts carries the tag line in its prompt, with its role (`role=implementer`). A state not
+      collected yet is resumed: same run, marks kept.
   metrics.py mark <state file> <phase> [--skill <name>]
       <phase> must be one of the run's skill's PHASES. --skill relabels the run, e.g. when
       megamoind hands off to minimoi.
@@ -33,6 +35,7 @@ HOME = Path.home()
 LOG = HOME / ".skill-docs/megamoind/metrics.jsonl"
 BASELINE = HOME / ".skill-docs/megamoind/baseline.json"
 SEEN = HOME / ".skill-docs/megamoind/last-report.json"
+RUNS = HOME / ".skill-docs/megamoind/runs"
 PROJECTS = HOME / ".claude/projects"
 CODEX = HOME / ".codex/sessions"
 TAG = re.compile(r"megamoind-run: ([\w.-]+)(?: role=([\w-]+))?")
@@ -317,7 +320,7 @@ def main(argv):
     sub = parser.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("start")
     s.add_argument("ticket")
-    s.add_argument("--dir", required=True)
+    s.add_argument("--dir")
     s.add_argument("--skill", default=DEFAULT_SKILL, choices=sorted(PHASES))
     m = sub.add_parser("mark")
     m.add_argument("state")
@@ -338,12 +341,21 @@ def main(argv):
     args = parser.parse_args(argv)
 
     if args.cmd == "start":
-        run = f"{args.ticket}-{datetime.now(timezone.utc):%Y%m%d%H%M%S}"
-        state = Path(args.dir) / f"{args.ticket}-metrics.json"
-        state.write_text(json.dumps({"run": run, "ticket": args.ticket, "skill": args.skill, "repo": str(Path.cwd()),
-                                     "marks": [{"phase": "0 brief", "t": now_iso()}]}))
-        print(f"megamoind-run: {run} role=main\nstate: {state}")
+        run_dir = Path(args.dir) if args.dir else RUNS / args.ticket
+        run_dir.mkdir(parents=True, exist_ok=True)
+        state = run_dir / "metrics.json"
+        previous = json.loads(state.read_text()) if state.exists() else {}
+        if previous and not previous.get("collected"):
+            run = previous["run"]
+        else:
+            run = f"{args.ticket}-{datetime.now(timezone.utc):%Y%m%d%H%M%S}"
+            state.write_text(json.dumps({"run": run, "ticket": args.ticket, "skill": args.skill, "repo": str(Path.cwd()),
+                                         "marks": [{"phase": "0 brief", "t": now_iso()}]}))
+        print(f"megamoind-run: {run} role=main\nstate: {state}\nrun-dir: {run_dir}")
     elif args.cmd == "mark":
+        if not Path(args.state).exists():
+            print(f"no state file {args.state}; rerun metrics.py start <ticket> to resume the run", file=sys.stderr)
+            return 2
         state = json.loads(Path(args.state).read_text())
         allowed = PHASES[args.skill or state.get("skill", DEFAULT_SKILL)]
         if args.phase not in allowed:
@@ -361,6 +373,8 @@ def main(argv):
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("a") as f:
             f.write(json.dumps(run) + "\n")
+        state = json.loads(Path(args.state).read_text())
+        Path(args.state).write_text(json.dumps({**state, "collected": True}))
         for a in run["agents"]:
             print(f"{a['role']:14} {a['kind']:6} {a['seconds'] / 60:5.1f} min  peak {a['peak_context'] / 1000:4.0f}k  "
                   f"cost {cost(a) / 1e6:5.1f}M  cache read {a['cache_read'] / 1e6:5.1f}M  output {a['output'] / 1000:5.0f}k")
