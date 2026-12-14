@@ -2,6 +2,7 @@
 """Run gates on one branch alone, in a throwaway worktree, so other applied branches can't leak in.
 
 Usage: isolated_gates.py <branch> --gate '<cmd>' [--gate '<cmd>']... [--base <ref>] [--dir <parent>] [--keep]
+       isolated_gates.py --cleanup <dir>
 
 Checks <branch> out detached in a new directory (under --dir, default the system temp dir), installs
 dependencies offline from the package manager's cache (Yarn Berry's project cache is gitignored, so the
@@ -9,7 +10,8 @@ copy reads the shared checkout's; a Yarn Berry install that misses the cache, YN
 fill it), builds every workspace package the touched
 packages depend on (dependencies first, from the copy, so they never resolve to the shared checkout's
 builds), copies the shared checkout's untracked .env* files, runs each gate from the copy's root, and
-removes the worktree unless --keep. Touched packages come from the <base>...<branch> diff (--base
+removes the worktree unless --keep. --keep needs --dir and records the worktree in <dir>/gates-worktrees.txt;
+--cleanup <dir> removes exactly the worktrees recorded there. Touched packages come from the <base>...<branch> diff (--base
 defaults to the default branch).
 
 Exit 0: every gate passed. 1: a gate failed (each gate's exit code is printed). 2: setup failed.
@@ -133,15 +135,38 @@ def run_gates(copy, gates):
     return results
 
 
+RECORD = "gates-worktrees.txt"
+
+
+def cleanup(parent):
+    record = Path(parent) / RECORD
+    if not record.exists():
+        return
+    for line in record.read_text().splitlines():
+        root, copy = (Path(p) for p in line.split("\t"))
+        subprocess.run(["git", "worktree", "remove", "--force", str(copy)], cwd=root, capture_output=True)
+        shutil.rmtree(copy.parent, ignore_errors=True)
+        print(f"removed: {copy}", file=sys.stderr)
+    record.unlink()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("branch")
-    parser.add_argument("--gate", action="append", required=True, help="one shell command; repeat the flag")
+    parser.add_argument("branch", nargs="?")
+    parser.add_argument("--gate", action="append", help="one shell command; repeat the flag")
+    parser.add_argument("--cleanup", metavar="DIR")
     parser.add_argument("--base")
     parser.add_argument("--dir")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--repo", default=".")
     args = parser.parse_args(argv)
+    if args.cleanup:
+        cleanup(args.cleanup)
+        return 0
+    if not args.branch or not args.gate:
+        parser.error("a branch and at least one --gate are required")
+    if args.keep and not args.dir:
+        parser.error("--keep needs --dir, where the kept worktree is recorded for --cleanup")
 
     root = Path(sh(["git", "rev-parse", "--show-toplevel"], args.repo).strip())
     base = args.base or f"origin/{preflight.default_branch(root)}"
@@ -154,6 +179,8 @@ def main(argv=None):
         return 2
     finally:
         if args.keep:
+            with (Path(args.dir) / RECORD).open("a") as record:
+                record.write(f"{root}\t{copy}\n")
             print(f"kept: {copy}", file=sys.stderr)
         else:
             subprocess.run(["git", "worktree", "remove", "--force", str(copy)], cwd=root, capture_output=True)

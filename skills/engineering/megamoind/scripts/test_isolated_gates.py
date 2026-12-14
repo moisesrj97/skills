@@ -79,6 +79,23 @@ class EndToEnd(Repo, unittest.TestCase):
         self.assertEqual([(results / f"main-{n}").read_text() for n in (1, 2)], ["base", "base"])
         self.assertEqual(self.worktree_count(), 1)
 
+    def test_cleanup_removes_exactly_the_kept_worktrees(self):
+        parent = Path(tempfile.mkdtemp())
+        other = Path(tempfile.mkdtemp(prefix="gates-feature-")) / "repo"
+        git(self.root, "worktree", "add", "-q", "--detach", str(other), "main")
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            isolated_gates.main(["feature", "--base", "main", "--repo", str(self.root), "--dir", str(parent),
+                                 "--keep", "--gate", "true"])
+            self.assertEqual(self.worktree_count(), 3)
+            isolated_gates.main(["--cleanup", str(parent)])
+        self.assertEqual(self.worktree_count(), 2)
+        self.assertTrue(other.exists())
+        self.assertEqual(list(parent.iterdir()), [])
+
+    def test_keep_without_dir_is_refused(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            isolated_gates.main(["feature", "--repo", str(self.root), "--keep", "--gate", "true"])
+
     def test_a_failing_gate_exits_1_and_names_its_code(self):
         code, out = self.run_gates("true", "exit 3")
         self.assertEqual(code, 1)
