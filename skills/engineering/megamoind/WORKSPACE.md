@@ -18,7 +18,7 @@ Push only with every gate green or **foreign** (see "Sharing the workspace").
 
 ## Layers
 
-The ticket's branch, plus a pre-PR `<name>-tidy-first` below it and a post-PR `<name>-tidy-after` above it when the plan has them, are the ticket's **layers**, bottom to top. `<top>` in the ranges is the top layer's branch name, never `HEAD`, which under GitButler is the workspace commit merging every applied branch. With plain git, after any later commit on a lower layer (a review fix, a CI fix), rebase each layer above onto it, bottom up (`git rebase <lower> <upper>`), then switch back to the top layer; once they are pushed, push them with `--force-with-lease`.
+The ticket's branch, plus a pre-PR `<name>-tidy-first` below it and a post-PR `<name>-tidy-after` above it when the plan has them, are the ticket's **layers**, bottom to top. `<top>` in the ranges is the top layer's branch name, never `HEAD`, which under GitButler is the workspace commit merging every applied branch. With plain git, after any later commit on a lower layer (a review fix, a CI fix), rebase each layer above onto it, bottom up (`git rebase <lower> <upper>`), then switch back to the top layer; push them with step 7's `push_layer.py`.
 
 ## Waiting on background work
 

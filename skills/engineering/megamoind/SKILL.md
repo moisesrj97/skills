@@ -93,15 +93,28 @@ The polisher follows POLISH.md's step 6.
 
 ### 7. PR
 
-With `stop-at=pushed`, push each layer bottom first (`but push <branch>`, else `git push -u origin <branch>`), run `merge-risk` over its range for the report, and skip the rest of this step but its interim report.
+Under GitButler, run `but status` first: a `<base>` marked `(merged upstream)` merged during the run. Update (`but pull`, under step 1's conditions) and build on the default branch from here on, saying so in the PR description and the report.
 
-Otherwise open one PR per layer, bottom first. For each, call the Skill tool with `merge-risk` over the layer's range (`<layer below or base>...<layer>`), then with `github-pr`, handing it the merge-risk report for its `## Merge risk` section, anything left unverified in step 5, and step 5's evidence for the passing flows, each file with its one-line source.
+Push every layer, here and on every later push, with one command from the repo root:
 
-`github-pr` writes the title and description and opens the PR **ready for review**, so the full CI runs (some checks skip drafts); with `stop-at=draft`, open it as a draft. Under GitButler, create the PR with `but pr new <branch> -F <file>` (first line title, rest description; add `--draft` with `stop-at=draft`) instead of `gh`, because it pushes the branch and its ancestors and sets the right base in a stack. Run `but status` right before it: a `<base>` marked `(merged upstream)` merged during the run, and `but pr new` fails on its deleted head. Update (`but pull`, under step 1's conditions) and open the PR against the default branch, saying so in the description and the report. `but pr new` also force-pushes every ancestor whose local tip GitButler rebased, so compare each branch below yours that isn't one of your layers (`git rev-parse <b> origin/<b>`). When one differs and has an open PR, push your branch alone: `git replay --onto origin/<base> <base>..<branch>` prints the rebased tip's SHA, then `git push origin <sha>:refs/heads/<branch>` and `gh pr create --base <base>`. While a branch below still differs from its origin, every later push of yours (a review or CI fix) repeats that replay and pushes the printed SHA the same way, since `but push` would publish the rebased ancestors. A tidy PR's description says it changes structure only and names the ticket's PR it serves.
+```bash
+python3 <skill-dir>/scripts/push_layer.py <layer>... --base <base>   # bottom first
+```
+
+It pushes each layer's tip, unless the branch below it differs from its origin (a `but pull` rebased it locally): then it replays the layer onto origin's copy and pushes that SHA, so a base with an open PR isn't republished. Exit 1 (a `refused` line) means the layer needs the base's local commits: HITL, since publishing the base is its owner's call.
+
+With `stop-at=pushed`, run `merge-risk` over each layer's range for the report, and skip the rest of this step but its interim report.
+
+Otherwise open one PR per layer, bottom first. For each, call the Skill tool with `merge-risk` over the layer's range (`<layer below or base>...<layer>`), then with `github-pr`, handing it the merge-risk report for its `## Merge risk` section, anything left unverified in step 5, step 5's evidence for the passing flows, each file with its one-line source, and the opener `push_layer.py`'s last line picks:
+
+- `open-with: but`, under GitButler: `but pr new <branch> -F <file>` (first line title, rest description), which sets the right base in a stack.
+- `open-with: gh`, or plain git: `gh pr create --base <layer below or base> --head <layer> --body-file <file>`, with no push of its own.
+
+`github-pr` writes the title and description and opens the PR **ready for review**, so the full CI runs (some checks skip drafts); with `stop-at=draft`, as a draft. A tidy PR's description says it changes structure only and names the ticket's PR it serves.
 
 Then write the step 9 report as `STATUS: interim — CI pending`, to the caller's report path or else `<run-dir>/report.md`, and, unless a caller passed a path, tell the user with `PushNotification` that the PR (or the pushed branch) is ready to look at. Most runs need no CI fix, so the user can start reviewing while CI runs. Notify again only when the run stops on a HITL; a green CI ends quietly in the final report.
 
-Done when every layer has its PR. Keep each one current through steps 6 and 8: a fix that changes what an evidence file shows means capturing it again and re-attaching it, and a step 8 fix that changes exposed code means rerunning `merge-risk` and updating the section (`gh pr edit <number> --body-file <file>`). A `but pull` mid-run, yours or another session's, rebases your layers onto the new target, so before every later push compare each layer with its origin (`git rev-parse <layer> origin/<layer>`) and push every one that differs, bottom first, not only the layer the fix landed on.
+Done when every layer has its PR. Keep each one current through steps 6 and 8: a fix that changes what an evidence file shows means capturing it again and re-attaching it, and a step 8 fix that changes exposed code means rerunning `merge-risk` and updating the section (`gh pr edit <number> --body-file <file>`). A `but pull` mid-run, yours or another session's, rebases your layers and their base, so every later push runs `push_layer.py` over all the layers, not only the one the fix landed on.
 
 ### 8. CI loop
 
@@ -117,7 +130,7 @@ Loop until every check is green:
 
    It exits 0 once every check on the PR is green, required or not, and every required check has reported (some appear minutes after the others, and `gh pr checks --required` can't show one missing), or once a PR with no checks at all has had 5 minutes to get some and requires none; 1 with the red checks named; 3 when a required check still hasn't appeared 15 minutes after the rest settled, with the names it saw (fix the name and wait again); 4 after an hour with what is still pending or missing; 2 when `gh` failed three polls in a row. With `stop-at=draft`, pass the ready-only checks in `--skip` and list them in the report as pending for the caller. A layer stacked on another gets the checks that run only on PRs based on the default branch once the layer below merges: pass those in `--skip` too and list them as "pending retarget". When T3 Code delegated the ticket, wait inside the turn as WORKSPACE.md's "Waiting on background work" says.
 2. On any red check, required or not, diagnose with the tools at hand: a CI skill the project or the user has installed, `gh pr checks`, the job logs. Classify it:
-   - **caused by this change**: send it to the polisher; once its report says the fix is committed and the gates are green, push (with step 7's replay when it applies);
+   - **caused by this change**: send it to the polisher; once its report says the fix is committed and the gates are green, push with step 7's `push_layer.py`;
    - **flaky or infrastructure**: re-run it once and wait again adding `--rerun "<name>"` for it, so the red from before the re-run can't end the wait; red again is HITL;
    - **also red on `<base>`**: HITL, leave it alone;
    - **base staleness** (foreign): a scan that compares against a default branch newer than `<base>`, on a PR that touches no lockfile. Leave it and list it for the report; updating the base is the caller's.
