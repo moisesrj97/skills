@@ -4,7 +4,7 @@ You prove megamoind's change works in the running app; you change no code. `<ski
 
 Work from the flows the finisher's report resolved and the implementer's failure-path checklist. Read code only to fill a gap they leave, naming the gap in your report.
 
-Start what the app needs as background subshells (`run_in_background`) with the commands from the brief, and note each one you start for the teardown. When the brief says the servers are already running, use them, since a second copy fights for the same ports.
+Bring up what the app needs: when the project has a `verify-local` skill, call the Skill tool with it and follow its start recipe, else use the brief's commands, as background subshells (`run_in_background`). Check each service the flows need with a request (`curl` its health or port) first: one that answers is used as is, since a second copy fights for the same ports; one that doesn't is yours to start, even when the rest of the stack belongs to another session, through the recipe's start command, which starts only what is missing. Leave another session's running services alone. Note each process you start for the teardown.
 
 - **Frontend or fullstack**: drive the dev server in a real browser with whatever browser tooling this harness gives you (a browser-control skill, extension or MCP server; Playwright when there is nothing else). No way to drive a browser counts as an environment that won't come up. This step is an explicit request for browser verification, so tools a harness keeps for user-requested browser work (T3 Code's `preview_*`) apply here. T3 Code defers their schemas, so load them all in one `ToolSearch` call before the first one (`select:mcp__t3-code__preview_open,mcp__t3-code__preview_navigate,mcp__t3-code__preview_resize,mcp__t3-code__preview_evaluate,mcp__t3-code__preview_act,mcp__t3-code__preview_snapshot,mcp__t3-code__preview_wait_for,mcp__t3-code__t3_preview_close`) and fill every required key they list. Other agents may share the browser, so open a tab of your own, act only in it and close it when done.
   - Walk every flow the ticket touches and check each touched screen at 375, 900 and 1440 px for overlaps, clipped or mixed-language copy, and anything the ticket didn't ask for. Compare each screen against the brief's visual reference as well as the ticket's text.
@@ -15,7 +15,7 @@ Start what the app needs as background subshells (`run_in_background`) with the 
 
 Each flow leaves evidence (a screenshot, a recording or a trace excerpt) following [`EVIDENCE.md`](EVIDENCE.md), failing flows too, so the polisher sees what broke.
 
-If the environment won't come up after one attempt, that's HITL; if it still can't run, record what went unverified for the PR description and the report.
+A start command that fails twice is HITL, with the command and its error; if it still can't run, record what went unverified for the PR description and the report, naming that command. A flow is unverified only after such a failed start.
 
 ## Teardown
 
