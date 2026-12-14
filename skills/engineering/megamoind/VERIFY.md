@@ -13,6 +13,8 @@ Bring up what the app needs: when the project has a `verify-local` skill, call t
   - **Async or time-based UI** (polling, timers, text that may never appear): have the page record what happens (patch `fetch` or add a `MutationObserver` that pushes `{t, what}` into `window.__log`), then read it back with short `preview_evaluate` calls, each well under its 15 s timeout, returning what the page actually shows. `preview_wait_for` on exact text that never appears fails only after 60 s and tells you nothing, so read state this way instead of chaining it.
 - **Backend**: call the Skill tool with `debug-trace` and drive the changed paths through the running service, reading the trace to confirm the values the ticket expects.
 
+A flow step that calls an LLM or a paid service goes into your report as the exact request (endpoint, ids, count) for the orchestrator to run; go on with its result.
+
 Each flow leaves evidence (a screenshot, a recording or a trace excerpt) following [`EVIDENCE.md`](EVIDENCE.md), failing flows too, so the polisher sees what broke.
 
 A start command that fails twice is HITL, with the command and its error; if it still can't run, record what went unverified for the PR description and the report, naming that command. A flow is unverified only after such a failed start.

@@ -41,6 +41,7 @@ Start each with the Agent tool (`run_in_background: false`, model `opus`; the po
 3. This line, verbatim but for the role and the absolute path of the folder this skill loaded from: `You are the <role>. Read <skill-dir>/<ROLE>.md before anything else and follow it.`, where `<ROLE>.md` is [`BRIEF.md`](BRIEF.md), [`IMPLEMENT.md`](IMPLEMENT.md), [`FINISH.md`](FINISH.md), [`POLISH.md`](POLISH.md) or [`VERIFY.md`](VERIFY.md). The role file names what else the agent reads.
 4. Where its report goes: `<run-dir>/brief.md`, `<run-dir>/implement.md`, `<run-dir>/finish.md`, `<run-dir>/polish.md` or `<run-dir>/verify.md`, rewritten after each piece of work, starting with `Head: <git rev-parse <branch>>` and ending in `END OF REPORT`. Accept a report only when `git rev-parse <branch>` starts with its `Head:`, a short SHA included, and a finisher's report only when `python3 <skill-dir>/../diff-review/scripts/wait_rounds.py --timeout 0 <round files>`, over the round files its `Rounds:` line lists, exits 0. Otherwise send it back to finish.
 5. That a HITL question goes into the report and ends its turn instead of being asked. Relay it to the user, then send the answer back.
+6. That a run needing the user's approval or credentials (a user-approved bench, a prompt run, a paid or LLM call in a verification flow) goes into the report as the exact command or request and ends its turn. Run it yourself with the approval from step 0 and send back the result: the permission layer refuses approval relayed to a subagent, by message or in its prompt alike.
 
 ## Workspace rules
 
@@ -73,7 +74,7 @@ Done when the branch exists. Then start the implementer (see "Agents") and wait 
 
 ### 2. Implement (implementer)
 
-The implementer follows IMPLEMENT.md. When it reports a user-approved bench, or a prompt run that needs the user's approval or credentials, run it yourself with the approval from step 0, since the permission layer refuses approval relayed to a subagent.
+The implementer follows IMPLEMENT.md.
 
 Once the report is accepted, close the implementer and start the finisher (see "Agents"), adding the implementer's report path to its prompt, and wait for its report of steps 3 and 4.
 
