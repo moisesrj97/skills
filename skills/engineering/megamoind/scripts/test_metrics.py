@@ -310,6 +310,27 @@ class RunDir(unittest.TestCase):
         self.assertIn("metrics.py start", err)
 
 
+class Usage(unittest.TestCase):
+    def setUp(self):
+        self.projects = Path(tempfile.mkdtemp())
+        write_jsonl(self.projects / "-repo-a" / "s1.jsonl", [
+            user(0, f"{TAG} role=verifier"),
+            assistant(1, "m1", 100, 10, 5, model="claude-sonnet-5"),
+            assistant(1, "m1", 100, 10, 5, model="claude-sonnet-5"),
+        ])
+        write_jsonl(self.projects / "-repo-b" / "sub" / "s2.jsonl", [user(0, "hi"), assistant(2, "m2", 200, 0, 1)])
+
+    def test_groups_every_transcript_once_per_message(self):
+        by_role = metrics.usage(0, "role", self.projects)
+        self.assertEqual(by_role["verifier"]["cache_read"], 100)
+        self.assertEqual(by_role["-"]["cache_read"], 200)
+        self.assertEqual(set(metrics.usage(0, "project", self.projects)), {"-repo-a", "-repo-b"})
+        self.assertEqual(metrics.usage(0, "model", self.projects)["claude-sonnet-5"]["output"], 5)
+
+    def test_messages_before_since_are_left_out(self):
+        self.assertEqual(metrics.usage(metrics.parse_time(at(2)), "day", self.projects)["2026-11-17"]["cache_read"], 200)
+
+
 class Verify(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())

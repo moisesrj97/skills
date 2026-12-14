@@ -19,6 +19,10 @@ Usage:
   metrics.py report [--log <file>] [--baseline <file>] [--min-runs N] [--skill <name>]
       Summarises the skill's runs (default megamoind) logged since the last report; prints
       nothing and exits 3 while there are fewer than N. A run logged without a skill is megamoind.
+  metrics.py usage [--since YYYY-MM-DD] [--by day|model|project|role]
+      Totals tokens and cost over every Claude transcript (megamoind or not, subagents included) since
+      the date (default 7 days ago), grouped by the key; role is the transcript's megamoind role tag,
+      "-" without one. For ad-hoc questions about past sessions instead of a one-off parser.
 
 Cost is in input-token equivalents at API price ratios (cache read 0.1, cache write 1.25,
 output 5), the same for every model, so it compares turns and context, not prices.
@@ -315,6 +319,36 @@ def report(log=LOG, baseline=BASELINE, seen=SEEN, min_runs=10, skill=DEFAULT_SKI
     return "\n".join(lines)
 
 
+USAGE_KEYS = ("day", "model", "project", "role")
+
+
+def usage(since, by, projects=PROJECTS):
+    groups, seen = {}, set()
+    for path in projects.rglob("*.jsonl") if projects.exists() else []:
+        if path.stat().st_mtime < since:
+            continue
+        role = None
+        for rec in read_jsonl(path):
+            if role is None and rec.get("type") == "user":
+                match = tag_in(rec.get("message", {}))
+                role = (match.group(2) or "child") if match else None
+            if rec.get("type") != "assistant" or "timestamp" not in rec or parse_time(rec["timestamp"]) < since:
+                continue
+            msg = rec.get("message", {})
+            if msg.get("id") in seen:
+                continue
+            seen.add(msg.get("id"))
+            u = msg.get("usage") or {}
+            key = {"day": rec["timestamp"][:10], "model": msg.get("model", "?"),
+                   "project": path.relative_to(projects).parts[0], "role": role or "-"}[by]
+            group = groups.setdefault(key, dict.fromkeys(TOKENS, 0))
+            group["cache_read"] += u.get("cache_read_input_tokens", 0)
+            group["cache_write"] += u.get("cache_creation_input_tokens", 0)
+            group["input"] += u.get("input_tokens", 0)
+            group["output"] += u.get("output_tokens", 0)
+    return dict(sorted(groups.items()))
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -338,8 +372,18 @@ def main(argv):
     r.add_argument("--baseline", default=BASELINE)
     r.add_argument("--min-runs", type=int, default=10)
     r.add_argument("--skill", default=DEFAULT_SKILL)
+    u = sub.add_parser("usage")
+    u.add_argument("--since")
+    u.add_argument("--by", default="day", choices=USAGE_KEYS)
     args = parser.parse_args(argv)
 
+    if args.cmd == "usage":
+        since = (datetime.fromisoformat(args.since).replace(tzinfo=timezone.utc).timestamp() if args.since
+                 else datetime.now(timezone.utc).timestamp() - 7 * 86400)
+        for key, tokens in usage(since, args.by).items():
+            print(f"{key:40} cost {cost(tokens) / 1e6:7.1f}M  cache read {tokens['cache_read'] / 1e6:7.1f}M  "
+                  f"output {tokens['output'] / 1000:6.0f}k")
+        return 0
     if args.cmd == "start":
         run_dir = Path(args.dir) if args.dir else RUNS / args.ticket
         run_dir.mkdir(parents=True, exist_ok=True)
