@@ -22,7 +22,7 @@ The ticket's branch, plus a pre-PR `<name>-tidy-first` below it and a post-PR `<
 
 ## Waiting on background work
 
-A test suite, a review round or `ci.py wait` runs in the background. An agent's background jobs die when its turn ends, so it ends a turn only once every job it launched has finished. To wait:
+A test suite or `ci.py wait` runs in the background; a review round is waited for with diff-review's `wait_rounds.py`. An agent's background jobs die when its turn ends, so it ends a turn only once every job it launched has finished. To wait:
 
 1. Launch the job: the Bash tool with `run_in_background: true`, or `delegate_task` for a T3 Code child.
 2. Take its **task id** from the launch's result: `Command running in background with ID: <id>` for Bash, the `taskId` field for `delegate_task`. An Agent tool id or a thread id is not a task id.

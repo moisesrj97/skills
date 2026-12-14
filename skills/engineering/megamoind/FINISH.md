@@ -21,4 +21,10 @@ Done when every finding it returns is fixed with a test that fails without the f
 
 ## Report
 
-Your commits, each review pass (findings fixed, discarded and why) and the Later tidyings, each with its files and why it waits.
+Write `END OF REPORT` only after this exits 0, run in the foreground (Bash `timeout: 600000`; on exit 1 run it again) over every round file steps 3 and 4 launched:
+
+```bash
+python3 <skill-dir>/../diff-review/scripts/wait_rounds.py <round file>...
+```
+
+The report holds a `Rounds: <round file>...` line naming those files, which the orchestrator checks again before accepting it, plus your commits, each review pass (findings fixed, discarded and why) and the Later tidyings, each with its files and why it waits.
