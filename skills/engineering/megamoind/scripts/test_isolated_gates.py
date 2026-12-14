@@ -110,5 +110,21 @@ class YarnBerryCache(Repo, unittest.TestCase):
         self.assertEqual(code, 0, out)
 
 
+class YarnBerryCacheMiss(YarnBerryCache):
+    def setUp(self):
+        super().setUp()
+        yarn = Path(os.environ["PATH"].split(":")[0]) / "yarn"
+        yarn.write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = config ]; then echo "$PWD/.yarn/cache"; exit 0; fi\n'
+            'if [ "$YARN_ENABLE_NETWORK" = 0 ]; then echo "YN0080: Request blocked"; exit 1; fi\n'
+            'printf "%s\\n" "$YARN_CACHE_FOLDER" > used-cache.txt\n')
+
+    def test_a_cache_miss_installs_online_into_the_shared_cache(self):
+        cache = self.root.resolve() / ".yarn/cache"
+        code, out = self.run_gates(f"grep -qx '{cache}' used-cache.txt")
+        self.assertEqual(code, 0, out)
+
+
 if __name__ == "__main__":
     unittest.main()

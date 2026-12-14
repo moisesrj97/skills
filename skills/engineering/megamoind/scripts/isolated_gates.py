@@ -5,7 +5,8 @@ Usage: isolated_gates.py <branch> --gate '<cmd>' [--gate '<cmd>']... [--base <re
 
 Checks <branch> out detached in a new directory (under --dir, default the system temp dir), installs
 dependencies offline from the package manager's cache (Yarn Berry's project cache is gitignored, so the
-copy reads the shared checkout's), builds every workspace package the touched
+copy reads the shared checkout's; a Yarn Berry install that misses the cache, YN0080, runs again online to
+fill it), builds every workspace package the touched
 packages depend on (dependencies first, from the copy, so they never resolve to the shared checkout's
 builds), copies the shared checkout's untracked .env* files, runs each gate from the copy's root, and
 removes the worktree unless --keep. Touched packages come from the <base>...<branch> diff (--base
@@ -107,7 +108,13 @@ def prepare(root, copy, branch, base):
     cmd, extra_env = install_command(copy, root)
     if cmd:
         print(f"install: {' '.join(cmd)}", file=sys.stderr)
-        sh(cmd, copy, env={**os.environ, **extra_env})
+        try:
+            sh(cmd, copy, env={**os.environ, **extra_env})
+        except SetupError as error:
+            if "YN0080" not in str(error) or "YARN_ENABLE_NETWORK" not in extra_env:
+                raise
+            print("install: the shared cache misses packages (YN0080), installing online to fill it", file=sys.stderr)
+            sh(cmd, copy, env={**os.environ, **extra_env, "YARN_ENABLE_NETWORK": "1"})
     touched = preflight.touched_packages(copy, base, "HEAD") or {}
     pm = preflight.package_manager(copy) or "npm"
     packages = workspace_packages(copy)
