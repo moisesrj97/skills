@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run gates on one branch alone, in a throwaway worktree, so other applied branches can't leak in.
 
-Usage: isolated_gates.py <branch> --gate '<cmd>' [--gate '<cmd>']... [--base <ref>] [--dir <parent>] [--keep]
+Usage: isolated_gates.py <branch> --gate '<cmd>' [--gate '<cmd>']... [--arm <ref>]... [--base <ref>] [--dir <parent>] [--keep]
        isolated_gates.py --cleanup <dir>
 
 Checks <branch> out detached in a new directory (under --dir, default the system temp dir), installs
@@ -13,6 +13,10 @@ builds), copies the shared checkout's untracked .env* files, runs each gate from
 removes the worktree unless --keep. --keep needs --dir and records the worktree in <dir>/gates-worktrees.txt;
 --cleanup <dir> removes exactly the worktrees recorded there. Touched packages come from the <base>...<branch> diff (--base
 defaults to the default branch).
+
+Each --arm <ref> (a bench's other arms) then runs the same gates in the same worktree, checked out at <ref>
+and installed and built again, so a bench pays for one checkout and one cold install. Gates see the ref they
+run on as $ARM.
 
 Exit 0: every gate passed. 1: a gate failed (each gate's exit code is printed). 2: setup failed.
 """
@@ -84,11 +88,18 @@ def env_files(root):
     return [f for f in filter(None, out.split("\0")) if not f.endswith("/") and Path(f).name.startswith(".env")]
 
 
-def prepare(root, copy, branch, base):
-    sh(["git", "worktree", "add", "--detach", str(copy), branch], root)
-    for file in env_files(root):
-        (copy / file).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(root / file, copy / file)
+def checkout(root, copy, ref, first):
+    if first:
+        sh(["git", "worktree", "add", "--detach", str(copy), ref], root)
+        for file in env_files(root):
+            (copy / file).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / file, copy / file)
+    else:
+        sh(["git", "checkout", "--quiet", "--force", "--detach", ref], copy)
+
+
+def prepare(root, copy, branch, base, first=True):
+    checkout(root, copy, branch, first)
     cmd, extra_env = install_command(copy, root)
     if cmd:
         print(f"install: {' '.join(cmd)}", file=sys.stderr)
@@ -108,11 +119,11 @@ def prepare(root, copy, branch, base):
             sh([pm, "run", "build"], packages[name]["dir"])
 
 
-def run_gates(copy, gates):
+def run_gates(copy, gates, arm):
     results = []
     for gate in gates:
         print(f"gate: {gate}", file=sys.stderr)
-        code = subprocess.run(gate, cwd=copy, shell=True).returncode
+        code = subprocess.run(gate, cwd=copy, shell=True, env={**os.environ, "ARM": arm}).returncode
         results.append((gate, code))
     return results
 
@@ -136,6 +147,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("branch", nargs="?")
     parser.add_argument("--gate", action="append", help="one shell command; repeat the flag")
+    parser.add_argument("--arm", action="append", default=[], help="another ref to run the gates on; repeat the flag")
     parser.add_argument("--cleanup", metavar="DIR")
     parser.add_argument("--base")
     parser.add_argument("--dir")
@@ -153,9 +165,11 @@ def main(argv=None):
     root = Path(sh(["git", "rev-parse", "--show-toplevel"], args.repo).strip())
     base = args.base or f"origin/{preflight.default_branch(root)}"
     copy = Path(tempfile.mkdtemp(prefix=f"gates-{args.branch.replace('/', '-')}-", dir=args.dir)) / "repo"
+    results = []
     try:
-        prepare(root, copy, args.branch, base)
-        results = run_gates(copy, args.gate)
+        for i, arm in enumerate([args.branch, *args.arm]):
+            prepare(root, copy, arm, base, first=i == 0)
+            results += [(f"[{arm}] {gate}" if args.arm else gate, code) for gate, code in run_gates(copy, args.gate, arm)]
     except SetupError as error:
         print(f"setup failed: {error}", file=sys.stderr)
         return 2

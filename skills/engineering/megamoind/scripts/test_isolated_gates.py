@@ -51,11 +51,12 @@ class Repo:
         (root / "packages/lib/src.txt").write_text("another branch's change")
         (root / ".env.test").write_text("KEY=1")
 
-    def run_gates(self, *gates, branch="feature"):
+    def run_gates(self, *gates, branch="feature", arms=()):
         out = io.StringIO()
         with redirect_stdout(out), redirect_stderr(io.StringIO()):
             code = isolated_gates.main([branch, "--base", "main", "--repo", str(self.root),
-                                        *[a for g in gates for a in ("--gate", g)]])
+                                        *[a for g in gates for a in ("--gate", g)],
+                                        *[a for arm in arms for a in ("--arm", arm)]])
         return code, out.getvalue()
 
     def worktree_count(self):
@@ -95,6 +96,16 @@ class EndToEnd(Repo, unittest.TestCase):
     def test_keep_without_dir_is_refused(self):
         with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
             isolated_gates.main(["feature", "--repo", str(self.root), "--keep", "--gate", "true"])
+
+    def test_arms_run_in_one_worktree_each_checked_out_at_its_ref(self):
+        results = Path(tempfile.mkdtemp())
+        code, out = self.run_gates(f"cp apps/web/index.txt {results}/$ARM && git worktree list | wc -l > {results}/$ARM.n",
+                                   branch="feature", arms=["main"])
+        self.assertEqual(code, 0, out)
+        self.assertEqual([(results / a).read_text() for a in ("feature", "main")], ["feature", "base"])
+        self.assertEqual((results / "main.n").read_text().strip(), "2")
+        self.assertIn("PASS (0): [main]", out)
+        self.assertEqual(self.worktree_count(), 1)
 
     def test_a_failing_gate_exits_1_and_names_its_code(self):
         code, out = self.run_gates("true", "exit 3")
