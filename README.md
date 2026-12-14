@@ -36,6 +36,7 @@ My personal and engineering skills for coding agents.
 | `setup-repo` | Configures a repo's issue tracker, triage labels and domain docs for the tracker skills. Manual only. | [mattpocock/skills](https://github.com/mattpocock/skills) (`setup-matt-pocock-skills`) |
 | `skill-shaper` | Creates a skill or reshapes one that triggers on the wrong requests. | [overment/skills](https://github.com/overment/skills) |
 | `tdd` | Test-driven development, red-green at the agreed seams. | [mattpocock/skills](https://github.com/mattpocock/skills) |
+| `to-questionnaire` | Turns a decision you can't answer alone into a Markdown questionnaire for someone else to fill in. Manual only. | [mattpocock/skills](https://github.com/mattpocock/skills) |
 | `to-spec` | Turns the conversation into a spec on the issue tracker. Manual only. | [mattpocock/skills](https://github.com/mattpocock/skills) |
 | `to-tickets` | Breaks a plan or spec into tracer-bullet tickets with blocking edges. Manual only. | [mattpocock/skills](https://github.com/mattpocock/skills) |
 | `triage` | Moves issues and external PRs through triage roles and writes agent-ready briefs. Manual only. | [mattpocock/skills](https://github.com/mattpocock/skills) |
