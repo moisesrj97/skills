@@ -39,7 +39,7 @@ Repo name, date, and a compact legend: solid box = module, dashed line = seam, r
 
 ## Candidate card
 
-The diagrams do most of the explaining. Keep the prose short and plain, in the glossary terms from the `/codebase-design` skill.
+The diagrams do most of the explaining. Keep the prose short and plain, in the glossary terms from the `codebase-design` skill.
 
 Each candidate is one `<article>`:
 
@@ -105,7 +105,7 @@ One larger card with the candidate's name, one sentence on why, and an anchor li
 
 ## Tone
 
-Plain, concise English, with the architectural nouns and verbs taken exactly from the `/codebase-design` skill, however short the sentence.
+Plain, concise English, with the architectural nouns and verbs taken exactly from the `codebase-design` skill, however short the sentence.
 
 **Use exactly:** module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
 
@@ -120,4 +120,4 @@ Plain, concise English, with the architectural nouns and verbs taken exactly fro
 
 **Wins bullets** name the gain in glossary terms: *"locality: bugs concentrate in one module"*, *"leverage: one interface, N call sites"*, *"interface shrinks; implementation absorbs the wrappers"*. Don't write *"easier to maintain"* or *"cleaner code"*, because those terms aren't in the glossary and don't earn their place.
 
-State each point directly, without hedging or preamble. If a sentence could be a bullet, make it a bullet. If a bullet could be cut, cut it. If a term isn't in the `/codebase-design` glossary, reach for one that is before inventing a new one.
+State each point directly, without hedging or preamble. If a sentence could be a bullet, make it a bullet. If a bullet could be cut, cut it. If a term isn't in the `codebase-design` glossary, reach for one that is before inventing a new one.
